@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit, Integration & Package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify version consistency
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+            if (pkg.version !== manifest.version) {
+              throw new Error(\`Version mismatch: package.json=\${pkg.version}, manifest.json=\${manifest.version}\`);
+            }
+            console.log('Version OK:', pkg.version);
+          "
+
+      - name: Run unit and integration tests
+        run: npm test
+
+      - name: Build and verify package
+        run: npm run package
+
+      - name: Upload extension zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shizhen-extension-zip
+          path: release/*.zip
+          retention-days: 14
+
+  e2e:
+    name: E2E (Windows Edge)
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build release package
+        run: npm run package
+
+      - name: Run Edge E2E tests
+        shell: pwsh
+        run: |
+          $edgeCandidates = @(
+            'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+            'C:/Program Files/Microsoft/Edge/Application/msedge.exe'
+          )
+          $edgePath = $edgeCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $edgePath) {
+            throw 'Microsoft Edge executable not found on runner.'
+          }
+          $pkg = Get-Content 'package.json' -Raw | ConvertFrom-Json
+          $env:EDGE_PATH = $edgePath
+          $env:EXTENSION_PATH = "release/shijian-v$($pkg.version)"
+          Write-Host "EDGE_PATH=$env:EDGE_PATH"
+          Write-Host "EXTENSION_PATH=$env:EXTENSION_PATH"
+          npm run test:e2e

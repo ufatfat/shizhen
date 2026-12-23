@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify version and tag
+        id: meta
+        env:
+          GITHUB_REF: ${{ github.ref }}
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+            if (pkg.version !== manifest.version) {
+              throw new Error(\`Version mismatch: package.json=\${pkg.version}, manifest.json=\${manifest.version}\`);
+            }
+            const ref = process.env.GITHUB_REF || '';
+            const expectedTag = \`v\${pkg.version}\`;
+            if (ref.startsWith('refs/tags/')) {
+              const tag = ref.slice('refs/tags/'.length);
+              if (tag !== expectedTag) {
+                throw new Error(\`Tag mismatch: got \${tag}, expected \${expectedTag}\`);
+              }
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, \`version=\${pkg.version}\n\`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, \`tag=\${expectedTag}\n\`);
+            console.log(\`Verified version=\${pkg.version}, tag=\${expectedTag}\`);
+          "
+
+      - name: Run unit and integration tests
+        run: npm test
+
+      - name: Build and verify package
+        run: npm run package
+
+      - name: Generate checksum and release notes
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          ZIP="shijian-v${VERSION}.zip"
+          (cd release && sha256sum "${ZIP}" > SHA256SUMS.txt)
+          CHECKSUM="$(cat release/SHA256SUMS.txt)"
+          cat > release/RELEASE_NOTES.md <<EOF
+          ## 拾帧 · 网页视频下载 ${TAG}
+
+          ### 安装方法
+          1. 下载下方附件 \`${ZIP}\` 并解压到任意文件夹（不要直接选择 zip 文件）。
+          2. 打开 \`chrome://extensions\`（Edge 为 \`edge://extensions\`），开启右上角 **开发者模式**。
+          3. 点击 **加载已解压的扩展程序**，选择解压后包含 \`manifest.json\` 的 \`shijian-v${VERSION}\` 目录。
+
+          ### 校验和（SHA-256）
+          \`\`\`
+          ${CHECKSUM}
+          \`\`\`
+          EOF
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          ZIP="release/shijian-v${VERSION}.zip"
+          SUMS="release/SHA256SUMS.txt"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${ZIP}" "${SUMS}" --clobber
+          else
+            gh release create "${TAG}" "${ZIP}" "${SUMS}" \
+              --title "拾帧 ${TAG}" \
+              --notes-file release/RELEASE_NOTES.md \
+              --generate-notes
+          fi

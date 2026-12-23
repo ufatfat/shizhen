@@ -6,6 +6,7 @@
 
 **把网页里的视频，留在本地。**
 
+[![CI](https://github.com/ufatfat/shizhen/actions/workflows/ci.yml/badge.svg)](https://github.com/ufatfat/shizhen/actions/workflows/ci.yml)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![Browser](https://img.shields.io/badge/Chrome%20%2F%20Edge-116%2B-0078D4?logo=microsoftedge&logoColor=white)](#安装)
 [![Zero Build](https://img.shields.io/badge/Build-Zero%20Build-16a34a)](#安装)
@@ -125,7 +126,7 @@
 git clone https://github.com/ufatfat/shizhen.git
 ```
 
-（也可以在 GitHub 页面点击 **Code → Download ZIP** 并解压到本地。）
+（也可以前往 [GitHub Releases](https://github.com/ufatfat/shizhen/releases) 下载已打包好的精简扩展 zip，或在仓库页面点击 **Code → Download ZIP** 解压到本地。）
 
 1. 打开 `chrome://extensions`（Edge 为 `edge://extensions`），开启右上角 **开发者模式**。
 2. 点击 **加载已解压的扩展程序**，选择包含 `manifest.json` 的仓库目录 `shizhen`。
