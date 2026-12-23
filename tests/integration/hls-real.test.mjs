@@ -12,7 +12,7 @@ import { transmuxTsToMp4 } from '../../lib/transmux.js';
 import { startServer } from '../local-server.mjs';
 
 const require = createRequire(import.meta.url);
-const ffmpeg = require('ffmpeg-static');
+const ffmpeg = process.env.FFMPEG_PATH || require('ffmpeg-static');
 const muxjs = require('mux.js');
 
 let site;
@@ -27,7 +27,7 @@ function checkWithFfmpeg(file, { requireAudio = true } = {}) {
   const mapArgs = requireAudio ? ['-map', '0:v:0', '-map', '0:a:0?'] : ['-map', '0:v:0?', '-map', '0:a:0?'];
   const demuxerArgs = file.toLowerCase().endsWith('.m3u8') ? ['-allowed_extensions', 'ALL'] : [];
   const result = spawnSync(ffmpeg, ['-hide_banner', '-v', 'error', ...demuxerArgs, '-i', file, ...mapArgs, '-f', 'null', '-'], { encoding: 'utf8' });
-  assert.equal(result.status, 0, `ffmpeg 应能解码 ${path.basename(file)}：${result.stderr}`);
+  assert.equal(result.status, 0, `ffmpeg 应能解码 ${path.basename(file)}（signal=${result.signal || 'none'}, error=${result.error?.message || ''}）：${result.stderr}`);
   assert.equal(String(result.stderr || '').trim(), '', `ffmpeg 不应报告解码错误：${result.stderr}`);
 }
 

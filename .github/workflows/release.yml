@@ -53,7 +53,16 @@ jobs:
             console.log(\`Verified version=\${pkg.version}, tag=\${expectedTag}\`);
           "
 
+      - name: Ensure system ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
       - name: Run unit and integration tests
+        env:
+          FFMPEG_PATH: ffmpeg
         run: npm test
 
       - name: Build and verify package
