@@ -1,0 +1,10 @@
+node_modules/
+release/
+tests/.tmp/
+tests/.tmp2/
+tests/.tmp*/
+tests/probe-*.png
+tests/_*.mjs
+*.log
+.DS_Store
+Thumbs.db

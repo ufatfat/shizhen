@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>拾帧 · 网页视频下载</title>
+  <link rel="icon" href="assets/icons/icon32.png">
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="assets/icons/icon48.png" alt="" width="36" height="36">
+        <div class="brand-text">
+          <div class="brand-name">拾帧</div>
+          <div class="brand-tagline">把网页里的视频，留在本地。</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="openStandaloneBtn" type="button" title="在新标签页中打开" aria-label="在新标签页中打开拾帧">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>
+        </button>
+        <button class="debug-toggle" id="debugToggle" type="button" role="switch" aria-checked="false" aria-label="Debug 模式" title="Debug 模式：查看 M3U8 分片列表">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="12" rx="5"/><path d="M9.5 4.5L11 7M14.5 4.5L13 7M3 10h4M17 10h4M3 15.5l4-1M21 15.5l-4-1M7 19.5l3-1.5M17 19.5l-3-1.5"/><path d="M12 11.5v4.5"/></svg>
+          <span class="debug-toggle-label">Debug</span>
+          <span class="debug-toggle-indicator" aria-hidden="true"></span>
+        </button>
+        <button class="icon-btn" id="rescanBtn" type="button" title="重新扫描当前页面" aria-label="重新扫描当前页面">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.2 6"/><path d="M20 4v7h-7"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="page-card" id="pageCard" aria-label="当前页面">
+      <div class="page-favicon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17"/><path d="M12 3c2.4 2.5 3.6 5.6 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.6-3.6-9S9.6 5.5 12 3z"/></svg>
+      </div>
+      <div class="page-info">
+        <div class="page-title" id="pageTitle">正在读取当前页面…</div>
+        <div class="page-host" id="pageHost">连接嗅探器</div>
+      </div>
+      <div class="live-status" id="liveStatus" data-state="connecting">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="liveStatusText">连接中</span>
+      </div>
+    </section>
+
+    <nav class="main-tabs" role="tablist" aria-label="功能导航">
+      <button class="main-tab is-active" id="tabResources" type="button" role="tab" aria-selected="true" aria-controls="resourcesView">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>
+        <span>发现资源</span>
+        <span class="tab-badge" id="countResources">0</span>
+      </button>
+      <button class="main-tab" id="tabTasks" type="button" role="tab" aria-selected="false" aria-controls="tasksView">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 19h16"/></svg>
+        <span>下载任务</span>
+        <span class="tab-badge tab-badge-active" id="countActive" hidden>0</span>
+      </button>
+    </nav>
+
+    <main class="content" id="content">
+      <!-- ======================= 资源视图 ======================= -->
+      <section class="view" id="resourcesView" role="tabpanel" aria-labelledby="tabResources">
+        <div class="debug-banner" id="debugBanner" role="status" hidden>
+          <div class="debug-banner-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"/></svg>
+          </div>
+          <div class="debug-banner-text">
+            <strong>Debug 模式已开启</strong>
+            <span>HLS 卡片下方可打开「M3U8 分片列表」，查看 TS 等分片的序号、类型与完整地址。</span>
+          </div>
+          <button class="debug-banner-exit" id="debugBannerExit" type="button" title="退出 Debug 模式">退出</button>
+        </div>
+        <div class="discovery-line" id="discoveryLine" hidden></div>
+
+        <div class="resource-controls" id="resourceControls" hidden>
+          <div class="filter-row">
+            <div class="filter-chips" id="filterChips" role="group" aria-label="按资源类型筛选">
+              <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">全部 <span class="chip-count" data-count="all">0</span></button>
+              <button class="chip" type="button" data-filter="video" aria-pressed="false">视频 <span class="chip-count" data-count="video">0</span></button>
+              <button class="chip" type="button" data-filter="stream" aria-pressed="false">流媒体 <span class="chip-count" data-count="stream">0</span></button>
+              <button class="chip" type="button" data-filter="audio" aria-pressed="false">音频 <span class="chip-count" data-count="audio">0</span></button>
+            </div>
+          </div>
+
+          <div class="search-row">
+            <label class="search-box" for="searchInput">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+              <input id="searchInput" type="search" placeholder="搜索文件名、域名或格式…" autocomplete="off" spellcheck="false" aria-label="搜索资源">
+              <button class="search-clear" id="clearSearchBtn" type="button" aria-label="清除搜索" title="清除搜索" hidden>
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </label>
+            <button class="sort-btn" id="sortBtn" type="button" title="切换排序方式" aria-label="切换排序方式">
+              <span id="sortLabel">推荐排序</span>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 连接/读取中的骨架屏 -->
+        <div class="skeleton-list" id="resourceLoading" aria-hidden="true">
+          <div class="skeleton-card"><div class="skeleton skeleton-icon"></div><div class="skeleton-lines"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-sub"></div></div></div>
+          <div class="skeleton-card"><div class="skeleton skeleton-icon"></div><div class="skeleton-lines"><div class="skeleton skeleton-title short"></div><div class="skeleton skeleton-sub"></div></div></div>
+        </div>
+
+        <!-- 资源卡片列表 -->
+        <div class="resource-list" id="resourceList" aria-live="polite"></div>
+
+        <!-- 空状态 -->
+        <div class="empty-state" id="resourceEmpty" hidden>
+          <div class="empty-art" id="emptyArt" aria-hidden="true">
+            <svg viewBox="0 0 220 150" width="220" height="150" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="111" cy="132" rx="74" ry="10" fill="var(--art-shadow)"/>
+              <rect x="42" y="25" width="132" height="88" rx="17" fill="var(--art-paper)" stroke="var(--ink)" stroke-width="3"/>
+              <path d="M42 48h132" stroke="var(--ink)" stroke-width="3"/>
+              <circle cx="59" cy="37" r="3" fill="var(--accent)"/><circle cx="70" cy="37" r="3" fill="var(--art-muted)"/><circle cx="81" cy="37" r="3" fill="var(--art-muted)"/>
+              <rect x="60" y="61" width="96" height="38" rx="8" fill="var(--art-screen)"/>
+              <path d="M99 70.5l21 9.5-21 9.5z" fill="var(--accent)"/>
+              <path d="M157 88c14 0 25-9 28-25" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 8"/>
+              <circle cx="186" cy="56" r="15" fill="var(--accent)" stroke="var(--art-paper)" stroke-width="3"/>
+              <path d="M186 49v13m-5-5l5 5 5-5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M28 92l8-3M26 69l7 3M195 104l-7-2" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round" opacity=".65"/>
+              <circle cx="31" cy="51" r="3" fill="var(--art-muted)" opacity=".6"/>
+            </svg>
+          </div>
+          <h2 class="empty-title" id="emptyTitle">还没有发现视频</h2>
+          <p class="empty-desc" id="emptyDesc">在页面上开始播放视频，资源会自动出现在这里。直链、HLS、DASH 都能被识别。</p>
+          <div class="empty-steps" id="emptySteps">
+            <div class="empty-step"><span class="step-num">1</span><span>播放视频，让页面发出媒体请求</span></div>
+            <div class="empty-step"><span class="step-num">2</span><span>选择资源并点击「下载」</span></div>
+          </div>
+          <div class="empty-actions" id="emptyActions">
+            <button class="btn btn-primary" id="emptyReloadBtn" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.2 6"/><path d="M20 4v7h-7"/></svg>
+              刷新网页重新嗅探
+            </button>
+            <button class="btn btn-quiet" id="emptyScanBtn" type="button">仅重新扫描</button>
+          </div>
+          <p class="empty-tip" id="emptyTip">刚安装或更新扩展后，需要刷新网页才能捕获之前已经加载的资源。</p>
+        </div>
+
+        <div class="empty-inline" id="filteredEmpty" hidden>
+          <div class="inline-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M8.5 11h5"/></svg>
+          </div>
+          <div>
+            <div class="inline-title">没有符合条件的资源</div>
+            <div class="inline-desc">换个关键词，或清除筛选看看全部资源。</div>
+          </div>
+          <button class="btn btn-quiet btn-small" id="resetFiltersBtn" type="button">清除筛选</button>
+        </div>
+      </section>
+
+      <!-- ======================= 下载任务视图 ======================= -->
+      <section class="view" id="tasksView" role="tabpanel" aria-labelledby="tabTasks" hidden>
+        <div class="tasks-intro">
+          <div>
+            <h2>下载任务</h2>
+            <p>文件默认保存到「下载 / 拾帧」文件夹</p>
+          </div>
+          <button class="text-btn" id="clearFinishedBtn" type="button" hidden>清除已完成</button>
+        </div>
+
+        <div class="task-groups" id="taskGroups"></div>
+
+        <div class="empty-state compact" id="tasksEmpty">
+          <div class="empty-art small-art" aria-hidden="true">
+            <svg viewBox="0 0 180 128" width="180" height="128" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="92" cy="111" rx="55" ry="8" fill="var(--art-shadow)"/>
+              <rect x="40" y="23" width="99" height="74" rx="15" fill="var(--art-paper)" stroke="var(--ink)" stroke-width="3"/>
+              <path d="M68 60h43M89.5 39v42" stroke="var(--art-muted)" stroke-width="0" />
+              <path d="M88 44v24m-9-9l9 9 9-9" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M70 80h39" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>
+              <circle cx="147" cy="40" r="16" fill="var(--accent)"/>
+              <path d="M147 31v11l-4-4m4 4l4-4m-4 4v7" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M25 56l7-3M143 94l-6 2M29 86l6 2" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>
+            </svg>
+          </div>
+          <h2 class="empty-title">还没有下载任务</h2>
+          <p class="empty-desc">在资源列表里点击「下载」，进度、速度和保存状态都会显示在这里。</p>
+          <div class="empty-actions">
+            <button class="btn btn-primary" id="goResourcesBtn" type="button">去发现资源</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="footer-lock" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      </span>
+      <span>本地嗅探与合并，不上传链接和文件</span>
+      <span class="footer-dot">·</span>
+      <span>v1.1.2</span>
+    </footer>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

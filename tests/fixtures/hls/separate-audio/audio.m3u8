@@ -1,0 +1,5 @@
+#EXTM3U
+#EXT-X-TARGETDURATION:1
+#EXT-X-ENDLIST
+#EXTINF:1,
+../ts-low/seg_000.ts

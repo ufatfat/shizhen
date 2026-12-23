@@ -1,0 +1,22 @@
+{
+  "name": "shijian-video-downloader",
+  "version": "1.1.2",
+  "private": true,
+  "description": "拾帧 · 网页视频下载：一个可嗅探当前网页视频资源并下载直链与 HLS 流的 Chrome/Edge 扩展。",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/unit/hls.test.mjs tests/unit/media-utils.test.mjs tests/unit/ts-timeline.test.mjs tests/unit/mp4-remux.test.mjs tests/integration/hls-real.test.mjs",
+    "test:unit": "node --test tests/unit/hls.test.mjs tests/unit/media-utils.test.mjs tests/unit/ts-timeline.test.mjs tests/unit/mp4-remux.test.mjs",
+    "test:integration": "node --test tests/integration/hls-real.test.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "fixtures": "node tests/make-fixtures.mjs",
+    "package": "node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "adm-zip": "0.5.16",
+    "ffmpeg-static": "5.3.0",
+    "hls.js": "1.7.5",
+    "mux.js": "6.3.0",
+    "playwright-core": "1.66.0"
+  }
+}
